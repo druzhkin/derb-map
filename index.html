@@ -30,6 +30,8 @@ h1 { font:normal clamp(27px,2.7vw,43px)/1.02 var(--display); letter-spacing:-.03
 .button { border:1px solid var(--line); background:var(--paper); border-radius:6px; padding:8px 12px; min-height:37px; }
 .button:hover { background:var(--soft); }
 .button[aria-expanded="true"] { background:var(--soft); }
+#download-plan { display:inline-flex; align-items:center; justify-content:center;
+  color:inherit; text-align:center; text-decoration:none; line-height:1.15; }
 .workspace { min-height:0; display:grid; grid-template-columns:300px minmax(0,1fr); }
 .sidebar { padding:20px 20px 16px; overflow:auto; background:var(--paper); border-right:1px solid var(--line); }
 .sidehead { display:flex; align-items:center; justify-content:space-between; margin-bottom:13px; }
@@ -469,6 +471,7 @@ h1,.sidehead h2,.details h2,dialog h2,.balance-chart-head h3 {
   #theme-toggle svg { width:14px; }
   .masthead .button { min-height:34px; padding-inline:4px; font-size:10px; }
   #open-balance { max-width:64px; }
+  #download-plan { max-width:64px; }
   .workspace { grid-template-columns:minmax(0,1fr); }
   .map-column { padding:5px 5px 6px; gap:5px; }
   .project-toolbar,.map-toolbar { padding:4px 5px; }
@@ -477,6 +480,10 @@ h1,.sidehead h2,.details h2,dialog h2,.balance-chart-head h3 {
   .sidebar { border-radius:0 10px 10px 0; }
   .balance-stat-value { font-size:21px; }
   .balance-stat { overflow-wrap:anywhere; }
+}
+@media(max-width:440px) {
+  .masthead { flex-wrap:wrap; }
+  .head-actions { flex-wrap:wrap; }
 }
 @media(max-width:365px) {
   .brandmark { display:none; }
@@ -493,6 +500,7 @@ h1,.sidehead h2,.details h2,dialog h2,.balance-chart-head h3 {
       <div><h1>Дербеневская</h1><p class="subtitle">Карта ритейла, аменитис и инфраструктуры</p></div>
     </div>
     <div class="head-actions">
+      <a class="button" id="download-plan" href="plan.pdf?v=6bc1cd8" target="_blank" rel="noopener">Скачать генплан</a>
       <button class="button" type="button" id="open-balance" aria-haspopup="dialog">Баланс площадей</button>
       <button class="button" id="theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false">
         <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20.5 14A8.6 8.6 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z"/></svg>
