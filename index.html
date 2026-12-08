@@ -537,6 +537,54 @@ h1,.sidehead h2,.details h2,dialog h2,.balance-chart-head h3 {
 @media(max-width:410px) {
   .project-info-fields > div { grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr); gap:6px 9px; padding:7px 0; }
 }
+.map.has-urban-context {
+  --city-ground:#e1e6e4; --city-buildings:#c3ceca; --city-green:#d3ded0;
+  --city-water:#b9d0db; --city-road:#edf0ec; --city-street:#f0f1ed;
+  --city-lane:#e9eeea; --city-rail:#a8b8b4; --city-road-edge:#c0cbc7;
+  --city-label:#536c67; --city-river-label:#496f81;
+  background-color:var(--city-ground); background-image:none;
+}
+:root[data-theme="dark"] .map.has-urban-context {
+  --city-ground:#20292d; --city-buildings:#35434a; --city-green:#2b3b35;
+  --city-water:#263e4b; --city-road:#56656a; --city-street:#47575b;
+  --city-lane:#3a484d; --city-rail:#627371; --city-road-edge:#334147;
+  --city-label:#a3b8b8; --city-river-label:#aac8d7;
+}
+.has-urban-context #basemap {
+  mask-image:linear-gradient(to right,transparent 0,#000 1.75%,#000 98.25%,transparent 100%),
+             linear-gradient(to bottom,transparent 0,#000 1.75%,#000 98.25%,transparent 100%);
+  mask-composite:intersect;
+}
+.city-ground { fill:var(--city-ground); }
+.city-water { fill:var(--city-water); }
+.city-green { fill:var(--city-green); }
+.city-buildings { fill:var(--city-buildings); }
+.city-line { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.city-lane { stroke:var(--city-lane); stroke-width:2.2; }
+.city-street { stroke:var(--city-street); stroke-width:6; }
+.city-main-edge { stroke:var(--city-road-edge); stroke-width:12.5; }
+.city-main { stroke:var(--city-road); stroke-width:9.5; }
+.city-rail { stroke:var(--city-rail); stroke-width:2.4; stroke-dasharray:5 4; }
+.city-label { fill:var(--city-label); stroke:var(--city-ground); stroke-width:2.8;
+  paint-order:stroke; text-anchor:middle; font:500 20px var(--sans); }
+.city-label.place { font-weight:700; font-size:23px; }
+.city-label.river { fill:var(--city-river-label); stroke:var(--city-water); font-size:23px; letter-spacing:1.3px; }
+.context-key { position:absolute; top:13px; left:13px; display:flex; flex-wrap:wrap; gap:7px 12px;
+  max-width:calc(100% - 26px); background:var(--paper); color:var(--muted);
+  border:1px solid var(--line); border-radius:7px; padding:5px 8px; font-size:10px; pointer-events:none; }
+.context-key span { display:inline-flex; gap:5px; align-items:center; white-space:nowrap; }
+.context-key i { display:block; width:9px; height:9px; border-radius:2px; }
+.context-key .project-sample { background:#477fab; box-shadow:inset 0 0 0 1px #ffffff55; }
+.context-key .context-sample { background:var(--city-buildings); border:1px solid var(--city-road-edge); }
+.map.commercial-mode .context-key .project-sample { background:#777; }
+.context-attribution { position:absolute; bottom:14px; right:64px; max-width:calc(100% - 72px);
+  color:var(--muted); background:var(--paper); border:1px solid var(--line); border-radius:5px;
+  padding:3px 6px; font-size:9px; line-height:1.2; text-decoration:none; }
+.context-attribution:hover { text-decoration:underline; }
+@media(max-width:670px) {
+  .context-attribution { bottom:8px; right:52px; }
+  .context-key { left:7px; top:7px; }
+}
 </style>
 </head>
 <body>
@@ -641,6 +689,7 @@ h1,.sidehead h2,.details h2,dialog h2,.balance-chart-head h3 {
         </aside>
       <svg id="viewport" role="group" tabindex="0" aria-label="План квартала. Стрелки перемещают карту, плюс и минус меняют масштаб. Зоны доступны с клавиатуры через список.">
         <g id="world" style="isolation:isolate">
+          <g id="urban-context" aria-hidden="true" pointer-events="none"></g>
           <image id="basemap" x="0" y="0" pointer-events="none" href="atlas-preview-43aaa1b8.webp"></image>
           <g id="features"></g>
           <g clip-path="url(#concept-clip)" pointer-events="none" aria-hidden="true"><g id="concept-layer"></g></g>
@@ -649,6 +698,11 @@ h1,.sidehead h2,.details h2,dialog h2,.balance-chart-head h3 {
         <g id="area-labels" aria-hidden="true"></g>
       </svg>
       <div class="area-key" id="area-key" hidden>Площади в м² · ≈ обмер · * схематичный контур</div>
+      <div id="context-key" class="context-key" hidden>
+        <span><i class="project-sample" aria-hidden="true"></i>Схема проекта</span>
+        <span><i class="context-sample" aria-hidden="true"></i>Городское окружение</span>
+      </div>
+      <a id="context-attribution" class="context-attribution" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
       <div id="scale-label" class="map-count" aria-hidden="true"></div>
       <div class="tools" aria-label="Управление картой">
         <button id="zoom-in" type="button" aria-label="Приблизить" title="Приблизить">+</button>
@@ -1012,6 +1066,35 @@ function openList() {
 
 get('basemap').setAttribute('width', atlas.width);
 get('basemap').setAttribute('height', atlas.height);
+
+async function loadUrbanContext() {
+  try {
+    const response = await fetch('urban-context-v1.json');
+    if (!response.ok) return;
+    const context = await response.json();
+    const [left,top,right,bottom] = context.bounds;
+    const group = get('urban-context');
+    group.append(svgElement('rect',{class:'city-ground',x:left,y:top,width:right-left,height:bottom-top}));
+    for (const [key,className] of [
+      ['water','city-water'],['green','city-green'],['buildings','city-buildings'],
+      ['lane','city-line city-lane'],['rail','city-line city-rail'],['street','city-line city-street'],
+      ['mainRoad','city-line city-main-edge'],['mainRoad','city-line city-main'],
+    ]) {
+      if (context.paths[key]) group.append(svgElement('path',{class:className,d:context.paths[key],'fill-rule':'evenodd'}));
+    }
+    for (const [x,y,angle,text,kind] of context.labels) {
+      const label = svgElement('text',{class:'city-label '+kind,x,y,transform:'rotate('+angle+' '+x+' '+y+')'});
+      label.textContent = text;
+      group.append(label);
+    }
+    map.classList.add('has-urban-context');
+    get('context-key').hidden = false;
+    get('context-attribution').hidden = false;
+  } catch {
+    // The project remains usable if context data is unavailable.
+  }
+}
+loadUrbanContext();
 for (const category of atlas.categories) {
   const button = htmlElement('button', 'category');
   button.type = 'button';
